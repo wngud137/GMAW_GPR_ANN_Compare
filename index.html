@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SS400 GMAW 용융부 단면 · GPR 02c / d043_start · ANN 비교</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <h1>SS400 GMAW 용융부 단면 · GPR 모델 <span>02c / d043_start · ANN 비교</span></h1>
+  <nav class="views" aria-label="화면 선택">
+    <button type="button" data-view="02c" aria-pressed="false">02c</button>
+    <button type="button" data-view="d043_start" aria-pressed="false">d043_start</button>
+    <button type="button" data-view="compare" aria-pressed="false">모델 비교</button>
+    <button type="button" data-view="ann" aria-pressed="false">ANN 비교</button>
+  </nav>
+
+  <div id="workspace" hidden>
+    <section id="inputs" aria-label="용접 조건">
+      <h2>용접 조건</h2>
+      <div class="field" data-key="I"><label for="num-I">전류 I <small>150~250 A</small></label>
+        <div class="pair"><input id="num-I" type="number" min="150" max="250" step="0.1"><span class="unit">A</span></div>
+        <input type="range" min="150" max="250" step="0.1" aria-label="전류 I 슬라이더"><p class="fieldmsg" role="alert"></p></div>
+      <div class="field" data-key="v"><label for="num-v">용접 속도 v <small>75~125 mm/min</small></label>
+        <div class="pair"><input id="num-v" type="number" min="75" max="125" step="0.1"><span class="unit">mm/min</span></div>
+        <input type="range" min="75" max="125" step="0.1" aria-label="용접 속도 v 슬라이더"><p class="fieldmsg" role="alert"></p></div>
+      <div class="field" data-key="x"><label for="num-x">단면 위치 x <small>0~200 mm</small></label>
+        <div class="pair"><input id="num-x" type="number" min="0" max="200" step="0.1"><span class="unit">mm</span></div>
+        <input type="range" min="0" max="200" step="0.1" aria-label="단면 위치 x 슬라이더"><p class="fieldmsg" role="alert"></p></div>
+      <div class="field"><label for="doe">DOE 조건 불러오기 <small>I·v만 바꿉니다</small></label>
+        <select id="doe"><option value="">직접 입력</option></select>
+        <div id="xChips" class="chips" aria-label="저장된 열해석 단면 위치"></div></div>
+      <p id="inputMsg" class="msg" role="alert"></p>
+      <label class="check"><input type="checkbox" id="lockAxes"> 축 범위 고정</label>
+    </section>
+
+    <section id="result" aria-live="polite">
+      <h2 id="viewTitle"></h2>
+      <p id="condLabel" class="caption"></p>
+      <div id="annOptions" hidden>
+        <fieldset class="annsel"><legend>팀원 ANN과 함께 볼 GPR</legend>
+          <label><input type="radio" name="annGpr" value="02c"> 02c</label>
+          <label><input type="radio" name="annGpr" value="d043_start"> d043_start</label>
+          <label><input type="radio" name="annGpr" value="both"> 둘 다</label>
+        </fieldset>
+        <label class="check"><input type="checkbox" id="annBezier"> ANN 경계의 베지에 근사선 표시 (팀원 웹의 시각화용 근사, ANN 예측 경계 아님)</label>
+        <p class="caption">ANN 근사선은 ANN이 추출한 1703 K 경계에 나중에 최소제곱으로 맞춘 곡선이라 ANN의 출력이 아닙니다. 반면 GPR의 베지에 제어점은 GPR이 직접 예측해 단면 곡선을 만드는 데 쓴 값입니다.</p>
+      </div>
+      <div id="gprCtrlOptions" hidden>
+        <label class="check"><input type="checkbox" id="gprCtrl"> 베지에 제어점 표시</label>
+        <p class="caption">GPR이 예측해 단면 곡선을 만드는 데 실제로 쓴 제어점 P0~P3(오른쪽 반단면)입니다. 연결 구간(20~30 mm, 160~168.5 mm)에서는 선형보간을 마친 최종 제어점입니다.</p>
+      </div>
+      <div class="plotwrap">
+        <svg id="plot" viewBox="0 0 760 400" role="img" aria-label="용융부 YZ 단면"></svg>
+        <aside id="side"></aside>
+      </div>
+      <div id="table"></div>
+    </section>
+
+    <section id="about">
+      <h2>모델과 계산 방식</h2>
+      <ul>
+        <li><b>02c</b>: 용융 판정 GPR(예측 Tmax − 1703 K ≥ 0 K) + 02b 시작부 GPR(Train 440행) + V2-C(30~160 mm) + 02b 종료부 GPR, 연결 구간 20~30 mm · 160~168.5 mm는 제어점 선형보간</li>
+        <li><b>d043_start</b>: 같은 경로에서 시작부 GPR만 D043을 Train에 추가해 다시 학습한 모델(451행)로 교체. x ≥ 30 mm와 용융 판정은 02c와 같습니다.</li>
+        <li>예측은 이 브라우저에서 저장된 GPR 모델 값(커널, 학습 입력, 예측 계수, 스케일러)으로 매번 계산합니다. 저장된 결과를 찾아 보여 주는 방식이 아닙니다.</li>
+        <li>단면 곡선은 예측한 3차 베지에 제어점 4개(자유 좌표 5개)를 2001점으로 복원한 1703 K peak 경계입니다. 폭 W = 곡선 최대 y × 2, 깊이 D = 곡선 최대 z, 면적 A = 반단면 면적 × 2.</li>
+        <li>입력 범위는 모델 설정의 적용 범위(I 150~250 A, v 75~125 mm/min, x 0~200 mm)이며, 범위 밖 입력은 예측하지 않습니다. 예측 표준편차(σ)는 표시하지 않습니다.</li>
+        <li>열해석 기준 단면은 DOE 64조건의 저장된 위치(Train 36곳, Validation·Test 59곳)에서만 표시합니다. 02c와 d043_start의 학습·평가 구분은 표시된 split을 확인하세요(D043은 02c에서 Test, d043_start에서 Train).</li>
+        <li><b>팀원 ANN</b> (<code>ANN_Copy/index.html</code>): (I, v) → 2-12-12-10 신경망 → POD 계수 10개 → 최고온도장 복원(x 349개 위치 선형보간, 반단면 y 0~10 · z 0~7.5 mm, 0.5 mm 격자) → 0~90° 65개 방향 이분법으로 <b>1703 K 용융 경계</b> 추출. 원본 페이지의 가중치·POD 데이터와 추론 함수를 그대로 사용합니다. 폭 = 2·r(0°), 깊이 = r(90°). ANN의 학습 데이터·분할 정보는 원본 페이지에 없어 학습 여부는 표시하지 않습니다.</li>
+        <li><b>면적 A (공통 계산)</b>: ANN 경계(65점), GPR 곡선(2001점), 열해석 등온선(저장 점) 각각에 같은 방법을 적용합니다 — 오른쪽 반단면 경계와 중심선(y = 0)·표면(z = 0)으로 닫은 다각형의 넓이(shoelace) × 2. 표시용으로 점을 줄이기 전의 좌표를 씁니다. 모델 원래 방식의 면적(ANN 부채꼴 삼각형 합, GPR 2001점 곡선 다각형, 열해석 A_ref)은 이름을 달리해 함께 표시합니다.</li>
+        <li>폭·깊이는 각 모델의 원래 정의(GPR: 곡선 최대 y × 2 · 최대 z, ANN: 2·r(0°) · r(90°))이고, 열해석 기준은 저장된 W_code · D_code입니다.</li>
+        <li>정답은 시뮬레이션(열해석) 결과이며 실험 측정값이 아닙니다.</li>
+      </ul>
+      <p class="caption" id="verifyNote"></p>
+    </section>
+  </div>
+</main>
+<script src="data/models.js"></script>
+<script src="data/reference_sections.js"></script>
+<script src="data/ann_model.js"></script>
+<script src="data/verification.js"></script>
+<script src="assets/area_common.js"></script>
+<script src="assets/ann_pipeline.js"></script>
+<script src="assets/gpr_pipeline.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
